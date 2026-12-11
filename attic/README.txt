@@ -1,0 +1,1 @@
+The reel-style country carousel, replaced by WorldStage (one island you travel between). Kept here because this project has no version control. Rename back to src/components/CountryCarousel.tsx to restore; it expects a 'rings' field on PillCountry.

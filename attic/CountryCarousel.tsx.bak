@@ -1,0 +1,380 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, MoveHorizontal } from "lucide-react";
+
+import IslandScene, { seedFromString } from "./IslandScene";
+import type { PillCountry } from "./LandingExperience";
+
+const nf = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
+
+const SECTORS = [
+  { key: "agriculture" as const, label: "Farming", color: "#7DD3FC" },
+  { key: "industry" as const, label: "Industry & power", color: "#38BDF8" },
+  { key: "municipal" as const, label: "Homes & cities", color: "#BAE6FD" },
+];
+
+/** Each country gets its own colour world, keyed to how clean its air is. */
+function fieldFor(pm25: number) {
+  if (pm25 <= 12)
+    return { from: "#12564B", to: "#0C3A36", accent: "#5EEAD4", name: "Good air" };
+  if (pm25 <= 35)
+    return { from: "#8A5A18", to: "#5C3A10", accent: "#FCD34D", name: "Fair air" };
+  if (pm25 <= 53)
+    return { from: "#9A3B15", to: "#652410", accent: "#FDBA74", name: "Poor air" };
+  return { from: "#7E2518", to: "#4E150E", accent: "#FCA5A5", name: "Very poor air" };
+}
+
+export default function CountryCarousel({
+  countries,
+}: {
+  countries: PillCountry[];
+}) {
+  const [index, setIndex] = useState(0);
+  const dragRef = useRef<{ x: number; active: boolean }>({ x: 0, active: false });
+  const regionRef = useRef<HTMLDivElement | null>(null);
+
+  const count = countries.length;
+  const current = countries[index];
+  const prev = countries[(index - 1 + count) % count];
+  const next = countries[(index + 1) % count];
+
+  const seed = useMemo(
+    () => seedFromString(current?.iso3 ?? "WORLD"),
+    [current?.iso3],
+  );
+  const field = useMemo(() => fieldFor(current?.pm25 ?? 0), [current?.pm25]);
+
+  const go = useCallback(
+    (dir: number) => setIndex((i) => (i + dir + count) % count),
+    [count],
+  );
+
+  // Keyboard navigation while the carousel has focus.
+  useEffect(() => {
+    const node = regionRef.current;
+    if (!node) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        go(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        go(1);
+      }
+    };
+    node.addEventListener("keydown", onKey);
+    return () => node.removeEventListener("keydown", onKey);
+  }, [go]);
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    dragRef.current = { x: e.clientX, active: true };
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.x;
+    dragRef.current.active = false;
+    if (Math.abs(dx) > 55) go(dx < 0 ? 1 : -1);
+  };
+
+  if (!current) return null;
+
+  return (
+    <section className="mt-16" aria-label="Browse every country">
+      <div className="marker mb-5">
+        <span className="marker-num">03</span>
+        <h2 className="display text-2xl leading-none text-ink sm:text-3xl">
+          Every country, one at a time
+        </h2>
+        <span className="marker-rule" />
+      </div>
+
+      <div
+        ref={regionRef}
+        tabIndex={0}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={`${current.name}, ${index + 1} of ${count}`}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (dragRef.current.active = false)}
+        className="relative select-none overflow-hidden rounded-[28px] shadow-glass transition-[background] duration-700 ease-out"
+        style={{
+          background: `radial-gradient(120% 95% at 50% 8%, ${field.from} 0%, ${field.to} 100%)`,
+          cursor: "grab",
+        }}
+      >
+        {/* Hairline arcs, like the reference's background rings */}
+        <svg
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[150%] w-[150%] -translate-x-1/2 -translate-y-1/2 opacity-[0.13]"
+          viewBox="0 0 400 400"
+          aria-hidden="true"
+        >
+          {[90, 128, 166, 196].map((r) => (
+            <circle
+              key={r}
+              cx="200"
+              cy="200"
+              r={r}
+              fill="none"
+              stroke="#fff"
+              strokeWidth="0.6"
+            />
+          ))}
+        </svg>
+
+        {/* Giant ghosted country name behind the island */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-[16%] flex justify-center"
+          aria-hidden="true"
+        >
+          <span
+            className="display whitespace-nowrap text-[clamp(3.2rem,13.5vw,10.5rem)] font-normal uppercase leading-[0.82] tracking-[-0.03em] text-white/[0.13]"
+            key={current.iso3}
+          >
+            {current.name}
+          </span>
+        </div>
+
+        {/* Neighbour peeks, anchored to the panel edges like a conveyor */}
+        <button
+          type="button"
+          onClick={() => go(-1)}
+          aria-label={`Previous country, ${prev.name}`}
+          className="absolute left-0 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-1.5 rounded-r-2xl bg-black/25 px-2 py-4 backdrop-blur-sm transition-colors hover:bg-black/45 xl:flex"
+        >
+          <span className="text-lg" aria-hidden="true">
+            {prev.flag}
+          </span>
+          <span className="spine text-white/55">{prev.iso3}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => go(1)}
+          aria-label={`Next country, ${next.name}`}
+          className="absolute right-0 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-1.5 rounded-l-2xl bg-black/25 px-2 py-4 backdrop-blur-sm transition-colors hover:bg-black/45 xl:flex"
+        >
+          <span className="text-lg" aria-hidden="true">
+            {next.flag}
+          </span>
+          <span className="spine text-white/55">{next.iso3}</span>
+        </button>
+
+        <div className="relative grid min-h-[620px] grid-rows-[auto_1fr_auto] gap-2 p-5 sm:p-7 xl:px-14">
+          {/* ------------------------- Top bar ------------------------- */}
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/55">
+              EcoGlobe · Live
+            </span>
+
+            <div className="hidden gap-1 md:flex">
+              {countries.slice(0, 8).map((c, i) => (
+                <button
+                  key={c.iso3}
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] transition-colors ${
+                    i === index
+                      ? "bg-white/90 font-semibold text-ink"
+                      : "text-white/60 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {c.iso3}
+                </button>
+              ))}
+            </div>
+
+            <span
+              className="rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider"
+              style={{ background: `${field.accent}26`, color: field.accent }}
+            >
+              {field.name}
+            </span>
+          </div>
+
+          {/* --------------------- Island + data rail ------------------- */}
+          <div className="relative grid items-center gap-4 lg:grid-cols-[1fr_auto]">
+            {/* The hero island, composited onto the colour field */}
+            <div
+              className="relative mx-auto h-[300px] w-full max-w-[640px] sm:h-[360px]"
+              style={{
+                // Feather every edge so clouds and falls dissolve into the
+                // colour field instead of being clipped to a visible box.
+                WebkitMaskImage:
+                  "radial-gradient(128% 104% at 50% 42%, #000 52%, rgba(0,0,0,0.55) 76%, transparent 100%)",
+                maskImage:
+                  "radial-gradient(128% 104% at 50% 42%, #000 52%, rgba(0,0,0,0.55) 76%, transparent 100%)",
+              }}
+            >
+              <IslandScene
+                key={current.iso3}
+                seed={seed}
+                litersPerSec={current.litersPerSec}
+                pm25={current.pm25}
+                windSpeedKmh={current.windSpeedKmh}
+                rings={current.rings}
+                detail="compact"
+                background="none"
+                className="block h-full w-full"
+                ariaLabel={`${current.name}'s island. Waterfall size shows water use; haze shows air pollution.`}
+              />
+            </div>
+
+            {/* Data rail — the "ingredients" list */}
+            <aside className="z-10 w-full lg:w-[232px]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-white/45">
+                Who uses the water
+              </p>
+              <ul className="mt-2.5 space-y-2">
+                {SECTORS.map((s) => (
+                  <li key={s.key} className="flex items-center gap-2.5">
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ background: s.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="flex-1 text-xs text-white/75">
+                      {s.label}
+                    </span>
+                    <span className="tnum font-mono text-xs font-bold text-white">
+                      {current.sectors[s.key]}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
+                <div className="flex h-full">
+                  {SECTORS.map((s) => (
+                    <span
+                      key={s.key}
+                      style={{
+                        width: `${current.sectors[s.key]}%`,
+                        background: s.color,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <dl className="mt-4 space-y-2 border-t border-white/15 pt-3">
+                <Stat label="PM2.5" value={`${current.pm25}`} unit="µg/m³" />
+                <Stat label="Wind" value={`${current.windSpeedKmh}`} unit="km/h" />
+                <Stat
+                  label="Per year"
+                  value={`${current.withdrawalKm3PerYear}`}
+                  unit="km³"
+                />
+              </dl>
+            </aside>
+          </div>
+
+          {/* --------------------------- Bottom -------------------------- */}
+          <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            {/* Left: title block */}
+            <div className="max-w-md">
+              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-white/45">
+                {String(index + 1).padStart(2, "0")} — {current.continent}
+              </p>
+              <h3 className="display mt-1.5 flex items-center gap-2.5 text-3xl leading-none text-white sm:text-4xl">
+                <span aria-hidden="true">{current.flag}</span>
+                {current.name}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-white/70">
+                {current.headlineCause}
+              </p>
+
+              <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
+                <span className="tnum font-bold text-white/80">
+                  {nf.format(current.litersPerSec)}
+                </span>{" "}
+                litres/sec · live data · no account needed
+              </p>
+
+              <Link
+                href={`/country/${current.iso3}`}
+                className="mt-3.5 inline-flex items-center gap-2 rounded-full border border-white/35 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-white hover:text-ink"
+              >
+                Explore {current.name}
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+
+            {/* Right: counter, dots, arrows */}
+            <div className="flex items-center gap-4">
+              <span className="font-mono text-xs tabular-nums text-white/60">
+                {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+              </span>
+
+              <div className="hidden items-center gap-1.5 sm:flex">
+                {countries.map((c, i) => (
+                  <button
+                    key={c.iso3}
+                    type="button"
+                    onClick={() => setIndex(i)}
+                    aria-label={`Show ${c.name}`}
+                    aria-current={i === index}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      i === index
+                        ? "w-5 bg-white"
+                        : "w-1.5 bg-white/30 hover:bg-white/60"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => go(-1)}
+                  aria-label="Previous country"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 text-white transition-colors hover:bg-white hover:text-ink"
+                >
+                  <ArrowLeft size={15} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => go(1)}
+                  aria-label="Next country"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/30 text-white transition-colors hover:bg-white hover:text-ink"
+                >
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Drag hint */}
+          <span className="pointer-events-none absolute bottom-5 left-1/2 hidden -translate-x-1/2 items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.25em] text-white/35 lg:flex">
+            <MoveHorizontal size={12} aria-hidden="true" />
+            Drag or use arrow keys
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  unit,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-2">
+      <dt className="font-mono text-[10px] uppercase tracking-wider text-white/45">
+        {label}
+      </dt>
+      <dd className="font-mono text-xs text-white/85">
+        <span className="tnum font-bold text-white">{value}</span>{" "}
+        <span className="text-white/45">{unit}</span>
+      </dd>
+    </div>
+  );
+}

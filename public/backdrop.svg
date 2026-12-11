@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" width="1600" height="1000">
+  <!--
+    EcoGlobe Live backdrop.
+
+    Drawn rather than photographed: it scales to any screen, weighs a few
+    kilobytes, renders instantly on a phone, and carries no licence. Gradients
+    and paths only — no SVG filters, which rasterise unpredictably when an SVG
+    is used as a CSS background.
+
+    Palette follows "Warm Editorial Telemetry": indigo ink overhead, vermilion
+    sun low on the horizon, parchment haze at the bottom where the interface
+    panels sit.
+  -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.18" y2="1">
+      <stop offset="0" stop-color="#1E1B38"/>
+      <stop offset="0.18" stop-color="#2E2653"/>
+      <stop offset="0.36" stop-color="#4E3769"/>
+      <stop offset="0.52" stop-color="#7B4C73"/>
+      <stop offset="0.65" stop-color="#B2635F"/>
+      <stop offset="0.76" stop-color="#DC8A4D"/>
+      <stop offset="0.86" stop-color="#EFB16B"/>
+      <stop offset="1" stop-color="#F7E3C3"/>
+    </linearGradient>
+
+    <radialGradient id="bloom" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFE7B8" stop-opacity="0.95"/>
+      <stop offset="0.16" stop-color="#FFC47A" stop-opacity="0.72"/>
+      <stop offset="0.42" stop-color="#F08A42" stop-opacity="0.44"/>
+      <stop offset="0.72" stop-color="#E85D2A" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#E85D2A" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="cirrus" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFD9A8" stop-opacity="0.85"/>
+      <stop offset="0.6" stop-color="#FFD9A8" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#FFD9A8" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="rayFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD9A0" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#FFD9A0" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Each ridge is lit along its crest and sinks into haze at its base. -->
+    <linearGradient id="ridgeFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9A7FA8"/>
+      <stop offset="1" stop-color="#C79A92"/>
+    </linearGradient>
+    <linearGradient id="ridgeMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6B5086"/>
+      <stop offset="1" stop-color="#9C6E7E"/>
+    </linearGradient>
+    <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#453566"/>
+      <stop offset="1" stop-color="#5E4169"/>
+    </linearGradient>
+    <linearGradient id="ridgeFore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2A2348"/>
+      <stop offset="1" stop-color="#3A2B52"/>
+    </linearGradient>
+
+    <linearGradient id="hazeBand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7D9AE" stop-opacity="0"/>
+      <stop offset="1" stop-color="#F7D9AE" stop-opacity="0.5"/>
+    </linearGradient>
+
+    <linearGradient id="valleyMist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3E0C4" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#F3E2CA" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#F2E3CE" stop-opacity="0.9"/>
+    </linearGradient>
+
+    <radialGradient id="vignette" cx="0.5" cy="0.44" r="0.78">
+      <stop offset="0.55" stop-color="#1E1B38" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1E1B38" stop-opacity="0.3"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+
+  <!-- Thin cirrus. Soft-edged, or it reads as a scratch across the sky. -->
+  <g opacity="0.5">
+    <ellipse cx="380" cy="212" rx="330" ry="15" fill="url(#cirrus)"/>
+    <ellipse cx="1190" cy="180" rx="290" ry="13" fill="url(#cirrus)"/>
+    <ellipse cx="880" cy="298" rx="360" ry="12" fill="url(#cirrus)"/>
+    <ellipse cx="1340" cy="336" rx="220" ry="10" fill="url(#cirrus)"/>
+  </g>
+
+  <!-- The sun, low and bloomed. -->
+  <circle cx="1010" cy="672" r="520" fill="url(#bloom)"/>
+  <circle cx="1010" cy="672" r="62" fill="#FFEFD0" opacity="0.96"/>
+  <circle cx="1010" cy="672" r="92" fill="#FFD596" opacity="0.4"/>
+
+  <!-- Shafts of light, fanned from the sun. -->
+  <g opacity="0.5">
+    <polygon points="1010,672 760,0 900,0" fill="url(#rayFade)"/>
+    <polygon points="1010,672 980,0 1070,0" fill="url(#rayFade)"/>
+    <polygon points="1010,672 1240,0 1420,0" fill="url(#rayFade)"/>
+    <polygon points="1010,672 420,120 560,0" fill="url(#rayFade)"/>
+  </g>
+
+  <!-- Four ridges, each nearer and darker than the last. -->
+  <path fill="url(#ridgeFar)" opacity="0.62"
+        d="M0 646 C 150 606, 268 672, 402 646 C 540 618, 628 548, 762 572
+           C 902 598, 986 664, 1124 648 C 1258 632, 1340 582, 1468 600
+           C 1528 608, 1566 622, 1600 616 L1600 1000 L0 1000 Z"/>
+  <rect x="0" y="600" width="1600" height="150" fill="url(#hazeBand)" opacity="0.7"/>
+
+  <path fill="url(#ridgeMid)" opacity="0.78"
+        d="M0 744 C 128 712, 232 760, 368 736 C 512 710, 606 652, 742 678
+           C 880 704, 952 762, 1086 748 C 1222 734, 1322 684, 1452 706
+           C 1522 718, 1568 732, 1600 726 L1600 1000 L0 1000 Z"/>
+  <rect x="0" y="700" width="1600" height="160" fill="url(#hazeBand)" opacity="0.52"/>
+
+  <path fill="url(#ridgeNear)" opacity="0.9"
+        d="M0 846 C 140 816, 246 862, 384 842 C 524 822, 618 776, 756 798
+           C 892 820, 968 868, 1104 854 C 1240 840, 1336 798, 1464 818
+           C 1530 828, 1572 840, 1600 834 L1600 1000 L0 1000 Z"/>
+
+  <path fill="url(#ridgeFore)"
+        d="M0 934 C 160 912, 280 950, 424 934 C 566 918, 660 886, 796 902
+           C 930 918, 1010 952, 1148 942 C 1284 932, 1380 902, 1504 918
+           C 1552 924, 1580 932, 1600 928 L1600 1000 L0 1000 Z"/>
+
+  <!-- Mist pooling in the valley, where the interface panels sit. -->
+  <rect x="0" y="690" width="1600" height="310" fill="url(#valleyMist)"/>
+  <rect width="1600" height="1000" fill="url(#vignette)"/>
+</svg>
